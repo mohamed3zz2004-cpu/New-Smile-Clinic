@@ -1,0 +1,200 @@
+// Prisma Schema for ApexDental Production Clinic Database
+// Supports PostgreSQL (or SQLite/MySQL)
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PARTIAL
+  PAID
+  REFUNDED
+}
+
+enum Role {
+  PATIENT
+  DENTIST
+  RECEPTIONIST
+  ADMIN
+}
+
+model Dentist {
+  id              String         @id @default(uuid())
+  name            String
+  title           String
+  specialty       String
+  qualification   String
+  bio             String
+  avatarUrl       String
+  email           String         @unique
+  phone           String
+  experienceYears Int
+  rating          Float          @default(4.9)
+  reviewsCount    Int            @default(120)
+  workingDays     String[]       // ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
+  shiftStart      String         @default("09:00")
+  shiftEnd        String         @default("17:00")
+  slotDuration    Int            @default(45) // minutes
+  isActive        Boolean        @default(true)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  appointments    Appointment[]
+  treatmentLogs   TreatmentLog[]
+
+  @@map("dentists")
+}
+
+model Service {
+  id               String        @id @default(uuid())
+  slug             String        @unique
+  name             String
+  category         String        // "Preventative", "Cosmetic", "Restorative", "Orthodontics", "Surgical"
+  description      String
+  fullDescription  String
+  price            Float
+  durationMinutes  Int
+  recoveryDays     Int           @default(0)
+  imageUrl         String
+  benefits         String[]
+  suitableFor      String[]
+  isActive         Boolean       @default(true)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  appointments     Appointment[]
+  invoiceItems     InvoiceItem[]
+
+  @@map("services")
+}
+
+model Patient {
+  id             String          @id @default(uuid())
+  firstName      String
+  lastName       String
+  email          String          @unique
+  phone          String
+  dateOfBirth    String
+  gender         String
+  bloodGroup     String?
+  allergies      String[]
+  medicalNotes   String?
+  insuranceProvider String?
+  insurancePolicyNo String?
+  emergencyContactName String?
+  emergencyContactPhone String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  appointments   Appointment[]
+  medicalRecords MedicalRecord[]
+  treatmentLogs  TreatmentLog[]
+  invoices       Invoice[]
+
+  @@map("patients")
+}
+
+model Appointment {
+  id               String            @id @default(uuid())
+  bookingReference String            @unique // e.g. APT-2026-8941
+  patientId        String
+  patient          Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  dentistId        String
+  dentist          Dentist           @relation(fields: [dentistId], references: [id])
+  serviceId        String
+  service          Service           @relation(fields: [serviceId], references: [id])
+  appointmentDate  String            // YYYY-MM-DD
+  timeSlot         String            // "09:00", "10:30", etc.
+  durationMinutes  Int               @default(45)
+  status           AppointmentStatus @default(PENDING)
+  notes            String?
+  cancellationReason String?
+  isEmergency      Boolean           @default(false)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  invoice          Invoice?
+
+  @@index([appointmentDate, dentistId])
+  @@map("appointments")
+}
+
+model MedicalRecord {
+  id            String    @id @default(uuid())
+  patientId     String
+  patient       Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  recordedDate  DateTime  @default(now())
+  toothNumber   Int?      // Universal Numbering System 1-32
+  diagnosis     String
+  clinicalNotes String
+  prescriptions Json?     // [{ medicine: "Amoxicillin", dose: "500mg", instructions: "TID x 7d" }]
+  xrayUrls      String[]
+  createdAt     DateTime  @default(now())
+
+  @@map("medical_records")
+}
+
+model TreatmentLog {
+  id          String    @id @default(uuid())
+  patientId   String
+  patient     Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  dentistId   String
+  dentist     Dentist   @relation(fields: [dentistId], references: [id])
+  treatment   String
+  teethTreated String?
+  summary     String
+  logDate     DateTime  @default(now())
+
+  @@map("treatment_logs")
+}
+
+model Invoice {
+  id              String        @id @default(uuid())
+  invoiceNumber   String        @unique // INV-2026-0042
+  patientId       String
+  patient         Patient       @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  appointmentId   String?       @unique
+  appointment     Appointment?  @relation(fields: [appointmentId], references: [id])
+  subtotal        Float
+  taxAmount       Float         @default(0)
+  discountAmount  Float         @default(0)
+  insuranceCoverage Float       @default(0)
+  totalAmount     Float
+  paidAmount      Float         @default(0)
+  paymentStatus   PaymentStatus @default(UNPAID)
+  dueDate         DateTime
+  paidAt          DateTime?
+  paymentMethod   String?       // "Credit Card", "Insurance Direct", "Cash", "Online Transfer"
+  items           InvoiceItem[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@map("invoices")
+}
+
+model InvoiceItem {
+  id          String   @id @default(uuid())
+  invoiceId   String
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  serviceId   String?
+  service     Service? @relation(fields: [serviceId], references: [id])
+  description String
+  quantity    Int      @default(1)
+  unitPrice   Float
+  total       Float
+
+  @@map("invoice_items")
+}
