@@ -1,3 +1,4 @@
+import { clinicDate } from '../../utils/clinicTime';
 import React, { useState, useEffect } from 'react';
 import { useClinicStore } from '../../store/useClinicStore';
 import { AvailableSlot } from '../../types';
@@ -33,32 +34,37 @@ export const StepDateTime: React.FC = () => {
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [slotError, setSlotError] = useState<string | null>(null);
 
-  // Generate upcoming 14 available dates
+  // Show only the doctor's working days within the next two weeks.
   const availableDates = React.useMemo(() => {
     const dates = [];
-    const today = new Date(new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/Cairo' }) + 'T12:00:00');
     for (let i = 1; i <= 14; i++) {
-      const d = new Date(today);
-      d.setDate(today.getDate() + i);
-      const iso = d.toLocaleDateString('sv-SE');
+      const iso = clinicDate(i);
+      const d = new Date(iso + 'T12:00:00');
+      const day = d.toLocaleDateString('en-US', { weekday: 'long' });
+      if (!selectedDentist?.workingDays.includes(day)) continue;
       const dayName = d.toLocaleDateString(language === 'ar' ? 'ar-EG' : 'en-US', { weekday: 'short' });
       const monthName = d.toLocaleDateString(language === 'ar' ? 'ar-EG' : 'en-US', { month: 'short' });
       const dayNumber = d.getDate();
       dates.push({ iso, dayName, monthName, dayNumber, fullDate: d });
     }
     return dates;
-  }, [language]);
+  }, [language, selectedDentist]);
 
   // Default to first date if none selected
   useEffect(() => {
-    if (!selectedDate && availableDates.length > 0) {
-      setSelectedDate(availableDates[0].iso);
+    if (!availableDates.some(item => item.iso === selectedDate)) {
+      setSelectedDate(availableDates[0]?.iso ?? '');
+      setSelectedTimeSlot('');
     }
-  }, [selectedDate, availableDates, setSelectedDate]);
+  }, [selectedDate, availableDates, setSelectedDate, setSelectedTimeSlot]);
 
   // Query live slots from API whenever selectedDentist or selectedDate changes
   useEffect(() => {
-    if (!selectedDentist?.id || !selectedDate) return;
+    if (!selectedDentist || !selectedDate) {
+      setSlots([]);
+      setLoadingSlots(false);
+      return;
+    }
 
     let isMounted = true;
     setLoadingSlots(true);
@@ -82,7 +88,7 @@ export const StepDateTime: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [selectedDentist?.id, selectedDate, selectedService?.durationMinutes, language]);
+  }, [selectedDentist, selectedDate, selectedService?.durationMinutes, language]);
 
   const morningSlots = slots.filter((s) => s.period === 'Morning');
   const afternoonSlots = slots.filter((s) => s.period === 'Afternoon');

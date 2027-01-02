@@ -73,7 +73,9 @@ export const Navbar: React.FC = () => {
 
             <div className="hidden md:flex items-center text-slate-300">
               <Clock className="w-3.5 h-3.5 mx-1 text-slate-400" />
-              <span>{t.hoursSummary}</span>
+              <button type="button" className="hover:underline" onClick={() => handleNavClick('landing', 'hours-contact')}>
+                {language === 'ar' ? 'عرض ساعات العمل بتوقيت القاهرة' : 'View clinic hours in Cairo time'}
+              </button>
             </div>
 
             <div className="hidden lg:flex items-center text-slate-300 truncate max-w-md">

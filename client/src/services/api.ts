@@ -1,6 +1,7 @@
 import { 
   Service, 
-  Dentist, 
+  Dentist,
+  RosterEntry,
   Appointment, 
   Patient, 
   Invoice, 
@@ -35,10 +36,16 @@ async function request(url: string, options: RequestInit = {}) {
   return response;
 }
 
+export class ApiError extends Error {
+  constructor(public readonly status: number, message: string) {
+    super(message);
+  }
+}
+
 async function handleResponse<T>(res: Response): Promise<T> {
   const json = await res.json();
   if (!res.ok) {
-    throw new Error(json.message || `API request failed with status ${res.status}`);
+    throw new ApiError(res.status, json.message || `API request failed with status ${res.status}`);
   }
   return json;
 }
@@ -90,6 +97,15 @@ export const api = {
     const res = await request(`${API_BASE}/dentists`);
     const data = await handleResponse<{ data: Dentist[] }>(res);
     return data.data;
+  },
+
+  async saveRoster(dentists: RosterEntry[]): Promise<Dentist[]> {
+    const res = await request(`${API_BASE}/dentists/roster`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dentists }),
+    });
+    return (await handleResponse<{ data: Dentist[] }>(res)).data;
   },
 
   async getDentistSlots(dentistId: string, date: string): Promise<AvailableSlot[]> {

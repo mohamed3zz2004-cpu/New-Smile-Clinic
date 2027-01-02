@@ -3,13 +3,15 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "setup": "npm --prefix server ci && npm --prefix client ci",
+    "setup": "npm --prefix client ci && npm run build:server",
     "build": "npm run build:server && npm run build:client",
-    "test": "npm --prefix server test",
-    "dev:server": "npm --prefix server run dev",
+    "build:release": "npm run build:client && npm run test:client && node server/run.cjs release",
+    "test": "npm run test:client && node server/run.cjs test",
+    "test:client": "node --test client/test/*.test.mjs",
+    "dev:server": "node server/run.cjs dev",
     "dev:client": "npm --prefix client run dev",
-    "build:server": "npm --prefix server run build",
+    "build:server": "node server/run.cjs build",
     "build:client": "npm --prefix client run build",
-    "start": "npm --prefix server run start"
+    "start": "node server/run.cjs start"
   }
 }

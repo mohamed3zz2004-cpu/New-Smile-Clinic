@@ -1,3 +1,4 @@
+import { clinicDate } from '../../utils/clinicTime';
 import React, { useState, useEffect } from 'react';
 import { Appointment, AvailableSlot } from '../../types';
 import { useClinicStore } from '../../store/useClinicStore';
@@ -17,11 +18,7 @@ export const RescheduleModal: React.FC<RescheduleModalProps> = ({
 }) => {
   const { rescheduleAppointment } = useClinicStore();
 
-  const [newDate, setNewDate] = useState(() => {
-    const d = new Date(new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/Cairo' }) + 'T12:00:00');
-    d.setDate(d.getDate() + 2);
-    return d.toLocaleDateString('sv-SE');
-  });
+  const [newDate, setNewDate] = useState(() => clinicDate(2));
   const [newSlot, setNewSlot] = useState('');
   const [slots, setSlots] = useState<AvailableSlot[]>([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
@@ -124,7 +121,7 @@ export const RescheduleModal: React.FC<RescheduleModalProps> = ({
               type="date"
               value={newDate}
               onChange={(e) => setNewDate(e.target.value)}
-              min={new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/Cairo' })}
+              min={clinicDate()}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-dental-500"
             />
           </div>

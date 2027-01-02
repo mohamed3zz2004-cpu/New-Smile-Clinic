@@ -1,180 +1,179 @@
 import React, { useState } from 'react';
-import { Dentist } from '../../types';
+import { AlertCircle, Check, Loader2, Save, UserRound } from 'lucide-react';
+import { ApiError } from '../../services/api';
 import { useClinicStore } from '../../store/useClinicStore';
-import { 
-  Clock, 
-  Calendar, 
-  UserCheck, 
-  Check, 
-  AlertCircle, 
-  ShieldCheck, 
-  Save 
-} from 'lucide-react';
+import type { Dentist, Hours, RosterEntry } from '../../types';
+import { dayName, hoursOn, rosterEntry, scheduleText, weekdays } from '../../utils/schedule';
 
-interface StaffScheduleManagerProps {
-  dentists: Dentist[];
+function validHours({ start, end }: Hours) {
+  return !!start && !!end && start < end;
 }
 
-export const StaffScheduleManager: React.FC<StaffScheduleManagerProps> = ({ dentists }) => {
-  const { addToast, language } = useClinicStore();
-  const [dentistList, setDentistList] = useState<Dentist[]>(dentists);
+function validDuty(duty: RosterEntry) {
+  return validHours({ start: duty.shiftStart, end: duty.shiftEnd })
+    && duty.workingDays.every(day => validHours(duty.dailyHours[day]));
+}
 
-  const daysOfWeek = [
-    { key: 'Saturday', labelEn: 'Saturday', labelAr: 'السبت' },
-    { key: 'Sunday', labelEn: 'Sunday', labelAr: 'الأحد' },
-    { key: 'Monday', labelEn: 'Monday', labelAr: 'الاثنين' },
-    { key: 'Tuesday', labelEn: 'Tuesday', labelAr: 'الثلاثاء' },
-    { key: 'Wednesday', labelEn: 'Wednesday', labelAr: 'الأربعاء' },
-    { key: 'Thursday', labelEn: 'Thursday', labelAr: 'الخميس' },
-    { key: 'Friday', labelEn: 'Friday', labelAr: 'الجمعة' },
-  ];
+export const StaffScheduleManager: React.FC<{ dentists: Dentist[] }> = ({ dentists }) => {
+  const { addToast, language, saveRoster } = useClinicStore();
+  const ar = language === 'ar';
+  const [drafts, setDrafts] = useState<Record<string, RosterEntry>>({});
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const changes = Object.values(drafts);
+  const invalid = changes.some(d => !validDuty(d));
 
-  const toggleDay = (dentistId: string, dayKey: string) => {
-    setDentistList(
-      dentistList.map((d) => {
-        if (d.id !== dentistId) return d;
-        const exists = d.workingDays.includes(dayKey);
-        const nextDays = exists
-          ? d.workingDays.filter((wd) => wd !== dayKey)
-          : [...d.workingDays, dayKey];
-        return { ...d, workingDays: nextDays };
-      })
-    );
+  const edit = (doctor: Dentist, next: RosterEntry) => {
+    const updates = { ...drafts };
+    const original = rosterEntry(doctor);
+    const same = original.shiftStart === next.shiftStart && original.shiftEnd === next.shiftEnd &&
+      original.workingDays.length === next.workingDays.length && original.workingDays.every(day =>
+        next.dailyHours[day]?.start === original.dailyHours[day].start &&
+        next.dailyHours[day]?.end === original.dailyHours[day].end);
+    if (same) delete updates[doctor.id];
+    else updates[doctor.id] = next;
+    setDrafts(updates);
+    setError('');
   };
 
-  const handleTimeChange = (dentistId: string, field: 'shiftStart' | 'shiftEnd', value: string) => {
-    setDentistList(
-      dentistList.map((d) => (d.id === dentistId ? { ...d, [field]: value } : d))
-    );
-  };
-
-  const handleSaveRoster = () => {
-    addToast({
-      type: 'success',
-      title: language === 'ar' ? 'تم حفظ جدول المناوبات' : 'Duty Rosters Updated',
-      message: language === 'ar' ? 'تم تحديث أوقات تواجد الأطباء بالعيادة بنجاح.' : 'Doctor shifts and clinic working hours have been saved successfully.',
-    });
-  };
+  async function save() {
+    if (saving || invalid || !changes.length) return;
+    setSaving(true);
+    setError('');
+    try {
+      await saveRoster(changes);
+      setDrafts({});
+      addToast({
+        type: 'success',
+        title: ar ? 'تم حفظ المناوبات' : 'Schedule saved',
+        message: ar ? 'تم تحديث مواعيد الأطباء والحجز.' : 'Doctor schedules and booking times have been updated.',
+      });
+    } catch (reason) {
+      const conflict = reason instanceof ApiError && reason.status === 409;
+      setError(conflict
+        ? (ar ? 'التعديل يتعارض مع حجز قائم. غيّر ساعات العمل أو أعد جدولة الحجز أولاً. لم تُحفظ التعديلات.'
+          : 'An existing appointment conflicts with these hours. Adjust the hours or reschedule the appointment. No changes were saved.')
+        : (ar ? 'تعذّر حفظ المناوبات. راجع الاتصال وحاول مرة أخرى.' : 'Could not save the schedule. Check your connection and try again.'));
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
-    <div className="space-y-6">
-      
-      {/* Top Banner */}
-      <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h3 className="text-lg font-bold text-slate-900">
-            {language === 'ar' ? 'جدول مناوبات الأطباء وأوقات العمل' : 'Dentist Rosters & Operatory Hours'}
-          </h3>
-          <p className="text-xs text-slate-500 mt-0.5">
-            {language === 'ar' ? 'تحديد أيام وساعات تواجد الدكاترة وفترة الكشف.' : 'Configure clinical shifts, operating days, and appointment slot durations.'}
-          </p>
+    <div className="space-y-5" aria-busy={saving}>
+      <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h3 className="text-lg font-bold text-slate-900">{ar ? 'جدول مناوبات الأطباء' : 'Doctor schedules'}</h3>
+            <p className="text-xs text-slate-500 mt-1">
+              {ar ? 'اختر أيام العمل واضبط ساعات كل يوم بتوقيت القاهرة.' : 'Select working days and set hours for each day in Cairo time.'}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {changes.length > 0 && <button type="button" disabled={saving}
+              onClick={() => { setDrafts({}); setError(''); }}
+              className="text-xs font-bold px-3 py-2 text-slate-600 hover:text-dental-700">
+              {ar ? 'تراجع عن التعديلات' : 'Discard changes'}
+            </button>}
+            <button type="button" onClick={save} disabled={saving || invalid || !changes.length}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-dental-600 text-white font-bold text-xs hover:bg-dental-700 disabled:opacity-50 disabled:cursor-not-allowed">
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              {saving ? (ar ? 'جارٍ الحفظ…' : 'Saving…') : (ar ? 'حفظ التعديلات' : 'Save Changes')}
+            </button>
+          </div>
         </div>
-
-        <button
-          onClick={handleSaveRoster}
-          className="inline-flex items-center px-5 py-2.5 rounded-xl bg-dental-600 text-white font-bold text-xs hover:bg-dental-700 transition shadow-sm"
-        >
-          <Save className="w-4 h-4 mr-1.5 rtl:mr-0 rtl:ml-1.5" />
-          <span>{language === 'ar' ? 'حفظ التعديلات' : 'Save Changes'}</span>
-        </button>
+        {(invalid || error) && (
+          <p role="alert" className="mt-4 bg-rose-50 text-rose-800 rounded-xl p-3 flex items-center gap-2 text-sm">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            {invalid ? (ar ? 'أدخل وقت البداية والنهاية لكل مناوبة. يجب أن تكون النهاية بعد البداية.' : 'Enter both times. Each shift must end after it starts.') : error}
+          </p>
+        )}
       </div>
 
-      {/* Dentists Roster Cards */}
-      <div className="space-y-4">
-        {dentistList.map((dentist) => {
-          const docName = language === 'ar' && dentist.nameAr ? dentist.nameAr : dentist.name;
-          const docSpecialty = language === 'ar' && dentist.specialtyAr ? dentist.specialtyAr : dentist.specialty;
+      {dentists.map(doctor => {
+        const duty = drafts[doctor.id] ?? rosterEntry(doctor);
+        const name = ar && doctor.nameAr ? doctor.nameAr : doctor.name;
+        const toggle = (day: string) => {
+          const dailyHours = { ...duty.dailyHours };
+          if (dailyHours[day]) delete dailyHours[day];
+          else dailyHours[day] = doctor.workingDays.includes(day) &&
+            duty.shiftStart === doctor.shiftStart && duty.shiftEnd === doctor.shiftEnd
+            ? hoursOn(doctor, day) : { start: duty.shiftStart, end: duty.shiftEnd };
+          edit(doctor, { ...duty, workingDays: weekdays.filter(d => dailyHours[d]), dailyHours });
+        };
 
-          return (
-            <div
-              key={dentist.id}
-              className="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs space-y-4"
-            >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
-                <div className="flex items-center space-x-3 rtl:space-x-reverse">
-                  <img
-                    src={dentist.avatarUrl}
-                    alt={docName}
-                    className="w-14 h-14 rounded-2xl object-cover border-2 border-white shadow-md shrink-0"
-                  />
-                  <div>
-                    <h4 className="text-base font-bold text-slate-900">{docName}</h4>
-                    <p className="text-xs text-dental-600 font-semibold">{docSpecialty}</p>
-                    <p className="text-[11px] text-slate-400 mt-0.5">
-                      {(dentist.id === 'doc-1' || dentist.id === 'dentist-tamer')
-                        ? (language === 'ar' ? 'مواعيد العمل: يومياً 4-10م (اثن/خميس 2-7م) - الجمعة إجازة' : 'Shift: Daily 4-10pm (Mon/Thu 2-7pm) - Fri Off')
-                        : (language === 'ar' ? 'مواعيد العمل: السبت والأحد والثلاثاء من 5-10م' : 'Shift: Sat, Sun, Tue from 5-10pm')
-                      }
-                    </p>
-                  </div>
-                </div>
+        const timeInputs = (hours: Hours, day?: string) => (
+          <div className="flex flex-wrap items-end gap-3">
+            {(['start', 'end'] as const).map(field => {
+              const label = field === 'start' ? (ar ? 'بداية المناوبة' : 'Shift start') : (ar ? 'نهاية المناوبة' : 'Shift end');
+              return (
+                <label key={field} className="text-xs text-slate-600 font-semibold">
+                  {label}
+                  <input type="time" required dir="ltr" value={hours[field]} aria-invalid={!validHours(hours)}
+                    aria-label={[name, day ? dayName(day, language) : '', label].filter(Boolean).join(' ')}
+                    className="mt-1 block p-2 rounded-lg border border-slate-300 text-slate-900 bg-white aria-invalid:border-rose-500"
+                    onChange={e => {
+                      const next = { ...hours, [field]: e.target.value };
+                      if (day) edit(doctor, { ...duty, dailyHours: { ...duty.dailyHours, [day]: next } });
+                      else edit(doctor, {
+                        ...duty, shiftStart: next.start, shiftEnd: next.end,
+                        dailyHours: Object.fromEntries(duty.workingDays.map(d => [d, next])),
+                      });
+                    }} />
+                </label>
+              );
+            })}
+          </div>
+        );
 
-                {/* Shifts */}
-                <div className="flex items-center space-x-3 rtl:space-x-reverse text-xs">
-                  <div>
-                    <label className="text-[10px] text-slate-400 block font-bold uppercase">
-                      {language === 'ar' ? 'بداية المناوبة' : 'Shift Start'}
-                    </label>
-                    <input
-                      type="time"
-                      value={dentist.shiftStart}
-                      onChange={(e) => handleTimeChange(dentist.id, 'shiftStart', e.target.value)}
-                      className="p-1.5 rounded-lg border border-slate-300 font-semibold text-slate-800"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[10px] text-slate-400 block font-bold uppercase">
-                      {language === 'ar' ? 'نهاية المناوبة' : 'Shift End'}
-                    </label>
-                    <input
-                      type="time"
-                      value={dentist.shiftEnd}
-                      onChange={(e) => handleTimeChange(dentist.id, 'shiftEnd', e.target.value)}
-                      className="p-1.5 rounded-lg border border-slate-300 font-semibold text-slate-800"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[10px] text-slate-400 block font-bold uppercase">
-                      {language === 'ar' ? 'مدة الكشف' : 'Slot Time'}
-                    </label>
-                    <span className="p-2 inline-block rounded-lg bg-slate-100 font-semibold text-slate-800">
-                      {dentist.slotDurationMinutes} {language === 'ar' ? 'دقيقة' : 'mins'}
-                    </span>
-                  </div>
+        return (
+          <fieldset key={doctor.id} disabled={saving} aria-label={name}
+            className="min-w-0 bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="flex gap-3 items-start">
+                {doctor.avatarUrl
+                  ? <img src={doctor.avatarUrl} alt="" className="w-14 h-14 object-cover object-top rounded-2xl" />
+                  : <UserRound className="w-14 h-14 p-3 rounded-2xl bg-dental-50 text-dental-600" />}
+                <div>
+                  <h4 className="font-bold text-slate-900">{name}</h4>
+                  <p className="text-xs text-dental-700">{ar ? 'الفاصل بين المواعيد' : 'Slot interval'} · {doctor.slotDurationMinutes} {ar ? 'دقيقة' : 'min'}</p>
+                  <p className="whitespace-pre-line mt-2 text-xs text-slate-600 leading-5">{scheduleText(duty, language)}</p>
                 </div>
               </div>
-
-              {/* Working Days Pill Selector */}
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
-                  {language === 'ar' ? 'أيام التواجد بالعيادة أسبوعياً' : 'Active Weekly Clinic Duty Days'}
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  {daysOfWeek.map((day) => {
-                    const isActive = dentist.workingDays.includes(day.key);
-                    return (
-                      <button
-                        key={day.key}
-                        type="button"
-                        onClick={() => toggleDay(dentist.id, day.key)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center space-x-1 rtl:space-x-reverse ${
-                          isActive
-                            ? 'bg-dental-600 text-white shadow-xs'
-                            : 'bg-slate-100 text-slate-400 hover:bg-slate-200'
-                        }`}
-                      >
-                        {isActive && <Check className="w-3 h-3 mr-1 rtl:mr-0 rtl:ml-1" />}
-                        <span>{language === 'ar' ? day.labelAr : day.labelEn}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+                {timeInputs({ start: duty.shiftStart, end: duty.shiftEnd })}
+                <p className="mt-2 text-xs text-slate-500">
+                  {ar ? 'تغيير الساعات هنا يطبّقها على كل الأيام المختارة.' : 'Changing these hours updates all selected days.'}
+                </p>
               </div>
             </div>
-          );
-        })}
-      </div>
-
+            <div className="border-t border-slate-100 pt-4 flex flex-wrap gap-2">
+              {weekdays.map(day => {
+                const active = duty.workingDays.includes(day);
+                return <button key={day} type="button" aria-pressed={active} onClick={() => toggle(day)}
+                  className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 ${active ? 'bg-dental-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>
+                  {active && <Check className="w-3 h-3" />}{dayName(day, language)}
+                </button>;
+              })}
+            </div>
+            {duty.workingDays.length > 0 && (
+              <details className="text-sm">
+                <summary className="cursor-pointer font-semibold text-dental-700">
+                  {ar ? 'تخصيص ساعات كل يوم' : 'Customize hours by day'}
+                </summary>
+                <div className="mt-3 grid gap-3 lg:grid-cols-2">
+                  {duty.workingDays.map(day => (
+                    <div key={day} className="bg-slate-50 p-3 rounded-xl flex flex-wrap items-center justify-between gap-3">
+                      <span className="font-bold text-slate-700">{dayName(day, language)}</span>
+                      {timeInputs(duty.dailyHours[day], day)}
+                    </div>
+                  ))}
+                </div>
+              </details>
+            )}
+          </fieldset>
+        );
+      })}
     </div>
   );
 };

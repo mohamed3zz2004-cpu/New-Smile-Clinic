@@ -1,3 +1,4 @@
+import { scheduleText } from '../../utils/schedule';
 import React from 'react';
 import { HelpCircle, ChevronDown } from 'lucide-react';
 import { useClinicStore } from '../../store/useClinicStore';
@@ -6,6 +7,7 @@ import { translations } from '../../i18n/translations';
 interface FAQItem {
   questionEn: string;
   questionAr: string;
+  showHours?: boolean;
   answerEn: string;
   answerAr: string;
 }
@@ -14,8 +16,8 @@ const faqs: FAQItem[] = [
   {
     questionEn: 'How does real-time online appointment booking work?',
     questionAr: 'كيف يعمل نظام حجز المواعيد الفوري عبر الموقع؟',
-    answerEn: 'Our dynamic scheduling engine verifies doctor shifts and real-time room availability instantly. Once you select Dr. Tamer El Leithy or Dr. Eslam Ashraf and an open time slot, that slot is instantly reserved to prevent any double-booking. You receive an immediate confirmed Booking Reference code and calendar reminder.',
-    answerAr: 'يقوم نظام الحجز الذكي بالربط اللحظي مع جدول مواعيد دكتور تامر الليثي ودكتور إسلام أشرف لمنع أي تعارض أو حجز مزدوج. بمجرد اختيار الموعد المناسب، يتم تأكيد الحجز فوراً وإصدار كود حجز ورسالة تأكيد على هاتفك.',
+    answerEn: 'Choose a treatment, a doctor and an available time. The clinic checks availability again when you submit your details. Your booking is confirmed once you receive a reference number.',
+    answerAr: 'اختر الخدمة والطبيب والموعد المتاح. نراجع توفر الموعد مرة أخرى عند إرسال بياناتك. يتأكد الحجز عند ظهور رقمه المرجعي.',
   },
   {
     questionEn: 'Where is the clinic located and is parking available?',
@@ -26,8 +28,9 @@ const faqs: FAQItem[] = [
   {
     questionEn: 'What are the clinic working hours and doctor availability?',
     questionAr: 'ما هي مواعيد عمل العيادة وساعات تواجد الأطباء؟',
-    answerEn: 'The clinic opens daily from 4:00 PM to 10:00 PM (Mondays & Thursdays from 2:00 PM to 7:00 PM). Friday is dedicated exclusively to Dr. Dina from 5:00 PM to 9:00 PM. Dr. Tamer El Leithy is available daily, Dr. Dina on Mon, Wed, Thu (2-10 PM) & Fri (5-9 PM), and Dr. Eslam Ashraf on Sat, Sun, and Tue from 5:00 PM to 10:00 PM.',
-    answerAr: 'تفتح العيادة أبوابها يومياً من الساعة 4:00 عصراً حتى 10:00 مساءً، ما عدا يومي الاثنين والخميس من 2:00 ظهراً حتى 7:00 مساءً، ويوم الجمعة مخصص حصرياً لعيادة دكتورة دينا من 5:00م إلى 9:00م. يتواجد د. تامر الليثي طوال أيام العمل، ودكتورة دينا (طبيبة مساعدة) أيام الاثنين والأربعاء والخميس والجمعة، ود. إسلام أشرف (طبيب مساعد) أيام السبت والأحد والثلاثاء.',
+    showHours: true,
+    answerEn: 'Weekly schedules in Cairo time',
+    answerAr: 'مواعيد الأطباء الأسبوعية بتوقيت القاهرة',
   },
   {
     questionEn: 'Do you offer painless anesthesia and modern sedation dentistry?',
@@ -44,7 +47,7 @@ const faqs: FAQItem[] = [
 ];
 
 export const FAQSection: React.FC = () => {
-  const { language } = useClinicStore();
+  const { language, dentists } = useClinicStore();
   const t = translations[language];
 
   return (
@@ -84,6 +87,12 @@ export const FAQSection: React.FC = () => {
                 </summary>
                 <div className="mt-3.5 pt-3 border-t border-slate-100 text-xs sm:text-sm text-slate-600 leading-relaxed">
                   {answer}
+                  {faq.showHours && dentists.map(doctor => (
+                    <div key={doctor.id} className="mt-3">
+                      <strong>{language === 'ar' ? doctor.nameAr || doctor.name : doctor.name}</strong>
+                      <p className="whitespace-pre-line">{scheduleText(doctor, language)}</p>
+                    </div>
+                  ))}
                 </div>
               </details>
             );

@@ -1,0 +1,25 @@
+[Unit]
+Description=New Smile booking and scheduled mail
+Wants=network-online.target postgresql.service
+After=network-online.target postgresql.service
+StartLimitIntervalSec=0
+
+[Service]
+User=newsmile
+Group=newsmile
+WorkingDirectory=/opt/new-smile
+EnvironmentFile=/etc/new-smile/app.env
+EnvironmentFile=/etc/new-smile/mail.env
+ExecStart=/usr/bin/java -Xms128m -Xmx768m -XX:+ExitOnOutOfMemoryError -jar /opt/new-smile/clinic.jar
+Restart=always
+RestartSec=12
+TimeoutStopSec=45
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+PrivateDevices=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

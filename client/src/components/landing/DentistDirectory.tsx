@@ -1,3 +1,4 @@
+import { scheduleText } from '../../utils/schedule';
 import React, { useState } from 'react';
 import { 
   Star, 
@@ -58,30 +59,6 @@ export const DentistDirectory: React.FC = () => {
             const qual = language === 'ar' && dentist.qualificationAr ? dentist.qualificationAr : dentist.qualification;
             const bio = language === 'ar' && dentist.bioAr ? dentist.bioAr : dentist.bio;
 
-            const workingDaysText = dentist.id === 'doc-1'
-              ? (language === 'ar' 
-                  ? 'يومياً (السبت - الخميس) • الجمعة إجازة' 
-                  : 'Daily (Sat - Thu) • Fri Off')
-              : dentist.id === 'doc-3'
-              ? (language === 'ar'
-                  ? 'الاثنين، الأربعاء، الخميس، الجمعة (يومها الأساسي)'
-                  : 'Mon, Wed, Thu, Fri (Primary Day)')
-              : (language === 'ar'
-                  ? '3 أيام فقط: السبت، الأحد، الثلاثاء'
-                  : '3 Days: Saturday, Sunday, Tuesday');
-
-            const shiftHoursText = dentist.id === 'doc-1'
-              ? (language === 'ar' 
-                  ? 'يومياً 4م - 10م (الاثنين والخميس 2م - 7م)' 
-                  : 'Daily 4-10 PM (Mon & Thu 2-7 PM)')
-              : dentist.id === 'doc-3'
-              ? (language === 'ar'
-                  ? 'الجمعة من 5م إلى 9م (باقي الأيام 2م - 10م)'
-                  : 'Fri 5-9 PM (Other days 2-10 PM)')
-              : (language === 'ar'
-                  ? 'من 5 مساءً إلى 10 مساءً'
-                  : '5:00 PM – 10:00 PM');
-
             const isAssistant = dentist.id === 'doc-2' || dentist.id === 'doc-3';
 
             return (
@@ -122,7 +99,7 @@ export const DentistDirectory: React.FC = () => {
                           </span>
                         </div>
                       )}
-                      <span className="absolute -bottom-1 -right-1 rtl:-right-auto rtl:-left-1 bg-emerald-500 w-4 h-4 rounded-full border-2 border-white" title="Active on duty" />
+
                     </div>
 
                     <div className="flex-1 min-w-0">
@@ -157,18 +134,11 @@ export const DentistDirectory: React.FC = () => {
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">{t.doctorsSection.workingDays}:</span>
-                      <span className="font-bold text-slate-800 text-[11px] text-right rtl:text-left">
-                        {workingDaysText}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">{t.doctorsSection.shiftHours}:</span>
-                      <span className="font-bold text-dental-700 text-[11px]">
-                        {shiftHoursText}
-                      </span>
+                    <div className="space-y-1">
+                      <span className="text-slate-500 font-medium">{t.doctorsSection.shiftHours}</span>
+                      <p className="font-bold text-dental-700 whitespace-pre-line leading-5">
+                        {scheduleText(dentist, language)}
+                      </p>
                     </div>
 
                     <div className="flex items-center justify-between text-slate-500">
@@ -184,7 +154,8 @@ export const DentistDirectory: React.FC = () => {
                 <div className="pt-6">
                   <button
                     onClick={() => startBookingForDentist(dentist)}
-                    className="w-full inline-flex items-center justify-center py-3.5 px-4 rounded-2xl bg-dental-600 hover:bg-dental-700 text-white font-bold text-xs shadow-md shadow-dental-600/20 transition-all duration-200"
+                    disabled={!dentist.workingDays.length}
+                    className="w-full disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center py-3.5 px-4 rounded-2xl bg-dental-600 hover:bg-dental-700 text-white font-bold text-xs shadow-md shadow-dental-600/20 transition-all duration-200"
                   >
                     <Calendar className="w-4 h-4 mr-2 ml-2" />
                     <span>{t.doctorsSection.bookWith} {name}</span>
@@ -195,10 +166,9 @@ export const DentistDirectory: React.FC = () => {
           })}
         </div>
 
-        {/* Friday Off Notice */}
         <div className="mt-8 text-center text-xs font-semibold text-slate-500">
           <Clock className="w-4 h-4 text-amber-500 inline-block mr-1 ml-1" />
-          <span>{t.doctorsSection.fridayNote}</span>
+          <span>{language === 'ar' ? 'كل المواعيد بتوقيت القاهرة. اختر الطبيب لعرض المواعيد المتاحة.' : 'All times are in Cairo time. Choose a doctor to see available slots.'}</span>
         </div>
 
       </div>

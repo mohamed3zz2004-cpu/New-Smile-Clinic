@@ -14,7 +14,7 @@ const AdminDashboard = React.lazy(() => import('./components/admin/AdminDashboar
 const PatientPortal = React.lazy(() => import('./components/portal/PatientPortal').then(m => ({ default: m.PatientPortal })));
 
 export const App: React.FC = () => {
-  const { activeView, fetchInitialData, isLoading, error, clearSession, isLoginModalOpen, language } = useClinicStore();
+  const { activeView, fetchInitialData, refreshRoster, isLoading, error, clearSession, isLoginModalOpen, language } = useClinicStore();
 
   useEffect(() => {
     localStorage.removeItem('apex_admin_token');
@@ -23,6 +23,12 @@ export const App: React.FC = () => {
     void fetchInitialData();
     return () => window.removeEventListener('session-expired', clearSession);
   }, [fetchInitialData, clearSession]);
+
+  useEffect(() => {
+    const refresh = () => { if (!document.hidden) void refreshRoster(); };
+    document.addEventListener('visibilitychange', refresh);
+    return () => document.removeEventListener('visibilitychange', refresh);
+  }, [refreshRoster]);
 
   if (error) {
     return (

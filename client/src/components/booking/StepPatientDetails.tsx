@@ -1,3 +1,4 @@
+import { clinicDate } from '../../utils/clinicTime';
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -285,7 +286,7 @@ export const StepPatientDetails: React.FC = () => {
                 id="dateOfBirth"
                 type="date"
                 autoComplete="bday"
-                max={new Date().toISOString().slice(0, 10)}
+                max={clinicDate()}
                 required
                 {...register('dateOfBirth')}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-dental-400"
