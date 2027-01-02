@@ -1,3 +1,4 @@
+import { cairoMinute, splitVisits } from '../../utils/clinicTime';
 import React, { useState, useEffect } from 'react';
 import { useClinicStore } from '../../store/useClinicStore';
 import { api } from '../../services/api';
@@ -70,13 +71,23 @@ export const PatientPortal: React.FC = () => {
     loadPatientData();
   }, [activePatientId]);
 
-  const upcomingAppointments = myAppointments.filter(
-    (a) => (a.status === 'Confirmed' || a.status === 'Pending')
-  );
+  const [minute, setMinute] = useState(() => cairoMinute());
+  useEffect(() => {
+    let timer: number;
+    const refresh = () => {
+      window.clearTimeout(timer);
+      setMinute(cairoMinute());
+      timer = window.setTimeout(refresh, 60_000 - Date.now() % 60_000);
+    };
+    refresh();
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
 
-  const pastAppointments = myAppointments.filter(
-    (a) => (a.status === 'Completed' || a.status === 'Cancelled')
-  );
+  const { upcoming: upcomingAppointments, history: pastAppointments } = splitVisits(myAppointments, minute);
 
   if (!activePatientId || (!loading && !patientData)) {
     return (
@@ -332,7 +343,7 @@ export const PatientPortal: React.FC = () => {
               )}
             </div>
 
-            {/* Past Completed / Cancelled Appointments */}
+            {/* Past and closed appointments */}
             <div className="space-y-4 pt-4 border-t border-slate-200">
               <h3 className="text-base font-bold text-slate-900 flex items-center">
                 <CalendarCheck className="w-4 h-4 mr-2 rtl:mr-0 rtl:ml-2 text-slate-500" />
@@ -346,14 +357,17 @@ export const PatientPortal: React.FC = () => {
               ) : (
                 <div className="bg-white rounded-3xl border border-slate-200 divide-y divide-slate-100 overflow-hidden">
                   {pastAppointments.map((apt) => {
-                    const statusText = apt.status === 'Completed' ? t.portal.statusCompleted : t.portal.statusCancelled;
+                    const statusText = {
+                      Completed: t.portal.statusCompleted, Cancelled: t.portal.statusCancelled,
+                      Confirmed: t.portal.statusConfirmed, Pending: t.portal.statusPending,
+                    }[apt.status];
 
                     return (
                       <div key={apt.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                         <div>
                           <div className="flex items-center space-x-2 rtl:space-x-reverse">
                             <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              apt.status === 'Completed' ? 'badge-completed' : 'badge-cancelled'
+                              'badge-' + apt.status.toLowerCase()
                             }`}>
                               {statusText}
                             </span>
@@ -401,7 +415,7 @@ export const PatientPortal: React.FC = () => {
       </div>
 
       {/* Reschedule Modal */}
-      {rescheduleTarget && (
+      {rescheduleTarget && upcomingAppointments.some(a => a.id === rescheduleTarget.id) && (
         <RescheduleModal
           appointment={rescheduleTarget}
           onClose={() => setRescheduleTarget(null)}
@@ -413,7 +427,7 @@ export const PatientPortal: React.FC = () => {
       )}
 
       {/* Cancel Modal */}
-      {cancelTarget && (
+      {cancelTarget && upcomingAppointments.some(a => a.id === cancelTarget.id) && (
         <CancelModal
           appointment={cancelTarget}
           onClose={() => setCancelTarget(null)}

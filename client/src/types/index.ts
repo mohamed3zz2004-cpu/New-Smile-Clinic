@@ -1,8 +1,20 @@
 export type AppointmentStatus = 'Pending' | 'Confirmed' | 'Cancelled' | 'Completed';
 export type PaymentStatus = 'Paid' | 'Partial' | 'Unpaid' | 'Refunded';
 
-export interface Dentist {
+export interface Hours {
+  start: string;
+  end: string;
+}
+
+export interface RosterEntry {
   id: string;
+  workingDays: string[];
+  shiftStart: string;
+  shiftEnd: string;
+  dailyHours: Record<string, Hours>;
+}
+
+export interface Dentist extends RosterEntry {
   name: string;
   nameAr?: string;
   title: string;
@@ -19,10 +31,7 @@ export interface Dentist {
   experienceYears: number;
   rating: number;
   reviewsCount: number;
-  workingDays: string[];
   workingDaysAr?: string[];
-  shiftStart: string;
-  shiftEnd: string;
   slotDurationMinutes: number;
   isActive: boolean;
 }

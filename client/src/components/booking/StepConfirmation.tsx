@@ -181,10 +181,10 @@ export const StepConfirmation: React.FC = () => {
               <p className="text-xs font-bold text-emerald-950">
                 {language === 'ar' ? 'بريد تأكيد الحجز' : 'Booking email'}
               </p>
-              <span className="inline-flex items-center text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-200/80 text-emerald-800">
+              <span role="status" className={`inline-flex items-center text-[10px] font-black px-2 py-0.5 rounded-full ${mailStatus === 'sent' ? 'bg-emerald-200/80 text-emerald-800' : 'bg-amber-100 text-amber-900'}`}>
                 {mailStatus === 'sent' ? (language === 'ar' ? 'تم الإرسال ✓' : 'Sent ✓')
                   : mailStatus === 'simulated' ? (language === 'ar' ? 'محاكاة فقط، لم يُرسل بريد' : 'Demo only, no email sent')
-                  : (language === 'ar' ? 'تعذر الإرسال' : 'Delivery failed')}
+                  : (language === 'ar' ? 'تعذّر إرسال البريد. حجزك مؤكد، حاول إعادة الإرسال.' : 'Email failed. Your booking is confirmed. Try resending.')}
               </span>
             </div>
             <p className="text-xs text-emerald-800 font-mono font-semibold mt-0.5 select-all" dir="ltr">
@@ -192,8 +192,8 @@ export const StepConfirmation: React.FC = () => {
             </p>
             <p className="text-[11px] text-emerald-700 mt-0.5">
               {language === 'ar'
-                ? 'تحتوي الرسالة على كود الحجز المرجعي، تفاصيل الموعد، وعنوان العيادة.'
-                : 'Contains your booking reference code, procedure schedule, and clinic address.'}
+                ? 'تحتوي الرسالة على رقم الحجز وموعدك بتوقيت القاهرة وعنوان العيادة.'
+                : 'Includes your booking reference, appointment in Cairo time, and clinic address.'}
             </p>
           </div>
         </div>
@@ -345,7 +345,7 @@ export const StepConfirmation: React.FC = () => {
                 {/* Email Header */}
                 <div className="bg-gradient-to-r from-dental-600 to-cyanAccent-600 p-6 text-white text-center">
                   <span className="inline-block px-3 py-0.5 rounded-full bg-white/20 text-[11px] font-bold mb-2">
-                    تأكيد حجز موعد مؤكد ✓
+                    تم تأكيد الموعد ✓
                   </span>
                   <h4 className="text-lg font-black">عيادة نيو سمايل لطب وجراحة الأسنان</h4>
                   <p className="text-xs text-cyanAccent-100">New Smile Dental Clinic & Implant Center</p>
@@ -373,24 +373,12 @@ export const StepConfirmation: React.FC = () => {
                       <span className="font-bold text-dental-700">{appointment.dentistName}</span>
                     </div>
                     <div className="flex justify-between py-1 border-b border-slate-200/60">
-                      <span className="text-slate-500">الخدمة:</span>
-                      <span className="font-bold text-slate-800">{appointment.serviceName}</span>
-                    </div>
-                    <div className="flex justify-between py-1 border-b border-slate-200/60">
                       <span className="text-slate-500">تاريخ الموعد:</span>
                       <span className="font-bold text-slate-800">{formattedDate}</span>
                     </div>
                     <div className="flex justify-between py-1 border-b border-slate-200/60">
-                      <span className="text-slate-500">توقيت الكشف:</span>
+                      <span className="text-slate-500">الساعة بتوقيت القاهرة:</span>
                       <span className="font-bold text-slate-800">{appointment.timeSlot}</span>
-                    </div>
-                    <div className="flex justify-between py-1">
-                      <span className="text-slate-500">
-                        {isConsultationService({ id: appointment.serviceId, name: appointment.serviceName }) ? 'سعر الكشف الطبي:' : 'تكلفة الخدمة / الإجراء:'}
-                      </span>
-                      <span className="font-bold text-emerald-600">
-                        {isConsultationService({ id: appointment.serviceId, name: appointment.serviceName }) ? `${appointment.price} جنيه مصري` : '«يُحدد السعر بعد الفحص الطبي»'}
-                      </span>
                     </div>
                   </div>
 

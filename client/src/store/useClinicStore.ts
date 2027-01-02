@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { 
   Service, 
-  Dentist, 
+  Dentist,
+  RosterEntry,
   Appointment, 
   Invoice, 
   ClinicStats, 
@@ -13,6 +14,14 @@ import { api, Booking } from '../services/api';
 import { Language, Currency } from '../i18n/translations';
 
 export type ViewType = 'landing' | 'booking' | 'portal' | 'admin';
+
+function mergeRoster(state: ClinicStoreState, updated: Dentist[]) {
+  const dentists = updated.map(doctor => {
+    const current = state.dentists.find(d => d.id === doctor.id);
+    return current ? { ...doctor, avatarUrl: current.avatarUrl } : doctor;
+  });
+  return { dentists, selectedDentist: dentists.find(d => d.id === state.selectedDentist?.id) ?? null };
+}
 
 export interface ToastMessage {
   id: string;
@@ -88,6 +97,8 @@ interface ClinicStoreState {
   updateAppointmentStatus: (id: string, status: AppointmentStatus, cancellationReason?: string) => Promise<void>;
   rescheduleAppointment: (id: string, newDate: string, newTimeSlot: string, dentistId?: string) => Promise<void>;
   recordInvoicePayment: (invoiceId: string, amount: number, paymentMethod: string) => Promise<void>;
+  saveRoster: (changes: RosterEntry[]) => Promise<void>;
+  refreshRoster: () => Promise<void>;
   updateDentistPhoto: (dentistId: string, newPhotoUrl: string) => void;
   startBookingForService: (service: Service) => void;
   startBookingForDentist: (dentist: Dentist) => void;
@@ -108,6 +119,27 @@ export const useClinicStore = create<ClinicStoreState>((set, get) => ({
   // Currency
   currency: 'EGP', // Default to Egyptian Pound
   setCurrency: (currency) => set({ currency }),
+
+  refreshRoster: async () => {
+    const previous = get().dentists;
+    if (!previous.length) return;
+    try {
+      const updated = await api.getDentists();
+      if (get().dentists !== previous) return;
+      set(state => mergeRoster(state, updated));
+    } catch (err) {
+      console.error('Could not refresh doctor hours', err);
+    }
+  },
+
+  saveRoster: async (changes) => {
+    const dentists = await api.saveRoster(changes);
+    set(state => ({
+      ...mergeRoster(state, dentists),
+      selectedDate: '',
+      selectedTimeSlot: '',
+    }));
+  },
 
   updateDentistPhoto: (dentistId, newPhotoUrl) => {
     set((state) => ({

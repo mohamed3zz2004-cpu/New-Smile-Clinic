@@ -1,3 +1,4 @@
+import { scheduleText } from '../../utils/schedule';
 import React from 'react';
 import { useClinicStore } from '../../store/useClinicStore';
 import { Dentist } from '../../types';
@@ -13,9 +14,10 @@ export const StepDentist: React.FC = () => {
   };
 
   const handleContinue = () => {
-    if (!selectedDentist && dentists.length > 0) {
-      // Default to first doctor if none explicitly selected
-      setSelectedDentist(dentists[0]);
+    if (!selectedDentist?.workingDays.length) {
+      const first = dentists.find(d => d.workingDays.length);
+      if (!first) return;
+      setSelectedDentist(first);
     }
     setBookingStep(3);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -60,8 +62,9 @@ export const StepDentist: React.FC = () => {
           return (
             <div
               key={dentist.id}
-              onClick={() => handleSelectDentist(dentist)}
-              className={`cursor-pointer rounded-2xl p-5 border-2 transition-all duration-200 flex flex-col justify-between ${
+              onClick={() => dentist.workingDays.length && handleSelectDentist(dentist)}
+              aria-disabled={!dentist.workingDays.length}
+              className={`cursor-pointer aria-disabled:cursor-not-allowed aria-disabled:opacity-60 rounded-2xl p-5 border-2 transition-all duration-200 flex flex-col justify-between ${
                 isSelected
                   ? 'bg-dental-50/80 border-dental-600 shadow-md ring-2 ring-dental-400/20'
                   : 'bg-white border-slate-200 hover:border-slate-300 hover:shadow-sm'
@@ -97,17 +100,10 @@ export const StepDentist: React.FC = () => {
               <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs">
                 <div className="flex items-center text-slate-600 text-[11px] font-medium">
                   <Clock className="w-3.5 h-3.5 text-dental-600 mr-1.5 rtl:mr-0 rtl:ml-1.5 shrink-0" />
-                  <span className="truncate">
-                    {(dentist.id === 'doc-1' || dentist.id === 'dentist-tamer')
-                      ? (language === 'ar' ? 'يومياً 4م-10م (اثن/خميس 2م-7م)' : 'Daily 4-10pm (Mon/Thu 2-7pm)')
-                      : dentist.id === 'doc-3'
-                      ? (language === 'ar' ? 'اثن، أربع، خميس (2-10م) • جمعة (5-9م)' : 'Mon, Wed, Thu (2-10pm) • Fri (5-9pm)')
-                      : (language === 'ar' ? 'سبت، أحد، ثلاثاء (5م - 10م)' : 'Sat, Sun, Tue (5-10pm)')
-                    }
-                  </span>
+                  <span className="whitespace-pre-line leading-5">{scheduleText(dentist, language)}</span>
                 </div>
 
-                <div className={`w-6 h-6 rounded-full flex items-center justify-center transition ${
+                <div className={`w-6 h-6 shrink-0 rounded-full flex items-center justify-center transition ${
                   isSelected ? 'bg-dental-600 text-white shadow-xs' : 'border border-slate-300'
                 }`}>
                   {isSelected && <Check className="w-4 h-4" />}
@@ -139,6 +135,7 @@ export const StepDentist: React.FC = () => {
 
         <button
           onClick={handleContinue}
+          disabled={!dentists.some(d => d.workingDays.length)}
           className="inline-flex items-center px-6 py-3 rounded-xl bg-dental-600 text-white font-bold text-xs sm:text-sm hover:bg-dental-700 transition shadow-sm"
         >
           <span>{t.booking.nextChooseDateTime}</span>

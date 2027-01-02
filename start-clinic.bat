@@ -1,26 +1,40 @@
 @echo off
+setlocal
 cd /d "%~dp0"
-title Dental Clinic - Server & Client Starter
-echo ============================================================
-echo   Clinic Web Application - New Smile Dental Clinic (New Smile)
-echo ============================================================
-echo.
-echo Starting Backend API Server (Port 5000)...
-start "Dental Clinic - Backend" cmd /k "cd server && npm run dev"
+title New Smile Dental Clinic
+set "api=http://127.0.0.1:5000/api/health"
+set "site=http://localhost:3000"
+call :check "%api%"
+if errorlevel 1 (
+    echo Starting Spring Boot...
+    start "New Smile - API" cmd /k "npm run dev:server"
+)
+call :waitFor "%api%"
+if errorlevel 1 goto failed
+call :check "%site%/api/health"
+if errorlevel 1 (
+    echo Starting Vite...
+    start "New Smile - Client" cmd /k "npm --prefix client run dev -- --strictPort"
+)
+call :waitFor "%site%/api/health"
+if errorlevel 1 goto failed
+echo Ready at %site%
+if /i not "%~1"=="--no-browser" start "" "%site%/"
+exit /b 0
 
-timeout /t 2 /nobreak >nul
+:check
+curl.exe --noproxy "*" --fail --silent --max-time 3 "%~1" | findstr /c:"New Smile Dental Core API Engine" >nul
+exit /b %errorlevel%
 
-echo Starting Frontend Web Client (Port 3000)...
-start "Dental Clinic - Frontend" cmd /k "cd client && npm run dev -- --port 3000"
+:waitFor
+for /l %%i in (1,1,90) do (
+    call :check "%~1"
+    if not errorlevel 1 exit /b 0
+    timeout /t 1 /nobreak >nul
+)
+exit /b 1
 
-timeout /t 3 /nobreak >nul
-
-echo Opening browser at http://localhost:3000 ...
-start http://localhost:3000
-
-echo.
-echo ============================================================
-echo Application started successfully!
-echo - Website: http://localhost:3000
-echo - Backend API: http://localhost:5000
-echo ============================================================
+:failed
+echo Could not reach New Smile. Check SQL Server, server\.env and the terminal windows.
+pause
+exit /b 1

@@ -1,3 +1,4 @@
+import { ClinicHours } from './ClinicHours';
 import React from 'react';
 import { Sparkles, Phone, Mail, MapPin, Clock, ShieldCheck, Award } from 'lucide-react';
 import { useClinicStore } from '../../store/useClinicStore';
@@ -54,20 +55,7 @@ export const Footer: React.FC = () => {
             <h4 className="text-sm font-semibold uppercase tracking-wider text-white mb-4">
               {t.hoursHeader}
             </h4>
-            <ul className="space-y-2 text-xs sm:text-sm">
-              <li className="flex justify-between gap-2">
-                <span>{language === 'ar' ? 'السبت - الأربعاء:' : 'Sat, Sun, Tue, Wed:'}</span>
-                <span className="text-white font-bold">4:00 PM – 10:00 PM</span>
-              </li>
-              <li className="flex justify-between gap-2 text-cyanAccent-300">
-                <span>{language === 'ar' ? 'الاثنين والخميس:' : 'Mon & Thu:'}</span>
-                <span className="font-bold">2:00 PM – 7:00 PM</span>
-              </li>
-              <li className="flex justify-between gap-2 text-cyanAccent-300">
-                <span>{language === 'ar' ? 'الجمعة:' : 'Friday:'}</span>
-                <span className="font-bold">{language === 'ar' ? 'دكتورة دينا فقط (5م - 9م)' : 'Dr. Dina Only (5-9 PM)'}</span>
-              </li>
-            </ul>
+            <ClinicHours compact />
             <div className="mt-4 p-3 bg-slate-900 rounded-xl border border-slate-800 flex items-center space-x-2 gap-2">
               <Clock className="w-4 h-4 text-cyanAccent-400 shrink-0" />
               <span className="text-xs text-slate-300">

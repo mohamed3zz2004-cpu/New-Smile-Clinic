@@ -1,3 +1,4 @@
+import { scheduleText } from '../../utils/schedule';
 import React from 'react';
 import { 
   Calendar, 
@@ -13,7 +14,8 @@ import { useClinicStore } from '../../store/useClinicStore';
 import { translations } from '../../i18n/translations';
 
 export const Hero: React.FC = () => {
-  const { setActiveView, resetBooking, language } = useClinicStore();
+  const { setActiveView, resetBooking, language, dentists } = useClinicStore();
+  const featured = dentists.find(doctor => doctor.id === 'doc-1');
   const t = translations[language];
 
   const handleBookNow = () => {
@@ -132,8 +134,8 @@ export const Hero: React.FC = () => {
                   <h3 className="text-xl font-extrabold">
                     {language === 'ar' ? 'د. تامر الليثي' : 'Dr. Tamer El Leithy'}
                   </h3>
-                  <p className="text-xs text-slate-300 mt-0.5">
-                    {language === 'ar' ? 'يومياً 4 - 10 م (الاثنين والخميس 2 - 7 م)' : 'Daily 4 - 10 PM (Mon & Thu: 2 - 7 PM)'}
+                  <p className="text-xs text-slate-200 mt-1 whitespace-pre-line leading-5">
+                    {featured && scheduleText(featured, language)}
                   </p>
                 </div>
               </div>

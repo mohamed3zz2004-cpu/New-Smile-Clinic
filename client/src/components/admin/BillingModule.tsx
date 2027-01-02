@@ -1,3 +1,4 @@
+import { clinicDate } from '../../utils/clinicTime';
 import React, { useEffect, useState } from 'react';
 import { Invoice, Patient, Service } from '../../types';
 import { useClinicStore } from '../../store/useClinicStore';
@@ -46,11 +47,7 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
   const [taxAmount, setTaxAmount] = useState(0);
   const [discountAmount, setDiscountAmount] = useState(0);
   const [insuranceCoverage, setInsuranceCoverage] = useState(0);
-  const [dueDate, setDueDate] = useState(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 14);
-    return d.toISOString().split('T')[0];
-  });
+  const [dueDate, setDueDate] = useState(() => clinicDate(14));
   const [submittingInvoice, setSubmittingInvoice] = useState(false);
 
   // Record Payment Modal State
@@ -210,7 +207,7 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
           </select>
 
           <button
-            onClick={() => setShowCreateModal(true)}
+            onClick={() => { setDueDate(clinicDate(14)); setShowCreateModal(true); }}
             className="inline-flex items-center px-4 py-2 rounded-xl bg-dental-600 text-white font-bold text-xs hover:bg-dental-700 transition shadow-sm whitespace-nowrap"
           >
             <Plus className="w-4 h-4 mr-1.5" />

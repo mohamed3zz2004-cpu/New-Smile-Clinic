@@ -100,10 +100,6 @@ export const translations = {
     callNow: 'اتصل بنا',
     bookingHotline: 'حجز المواعيد والاستفسارات',
     hoursHeader: 'مواعيد العمل',
-    hoursTamerGeneral: 'يومياً من 4 عصراً إلى 10 مساءً',
-    hoursTamerSpecial: 'الاثنين والخميس من 2 ظهراً إلى 7 مساءً',
-    hoursFridayOff: 'يوم الجمعة: دكتورة دينا فقط (5م - 9م)',
-    hoursSummary: 'يومياً 4م - 10م (الاثنين والخميس 2م - 7م) • الجمعة: دكتورة دينا فقط (5م - 9م)',
 
     // Navigation
     nav: {
@@ -170,7 +166,6 @@ export const translations = {
       workingDays: 'أيام العمل',
       shiftHours: 'ساعات التواجد',
       bookWith: 'احجز كشف مع',
-      fridayNote: 'يوم الجمعة: دكتورة دينا فقط (من 5 مساءً حتى 9 مساءً)',
     },
 
     // Before & After
@@ -204,12 +199,6 @@ export const translations = {
       bookVisit: 'احجز موعدك الآن',
       hoursTitle: 'أوقات العمل واستقبال المرضى',
       openNow: 'بتوقيت القاهرة',
-      saturdayToWed: 'السبت والأحد والثلاثاء والأربعاء:',
-      monAndThu: 'الاثنين والخميس:',
-      fridayStatus: 'الجمعة:',
-      fridayClosed: 'دكتورة دينا فقط (5م - 9م)',
-      timeDaily: '4:00 عصراً – 10:00 مساءً',
-      timeSpecial: '2:00 ظهراً – 7:00 مساءً',
       addressTitle: 'عنوان وموقع العيادة',
       transitTitle: 'إرشادات الوصول والمواصلات',
       transitDesc: 'تقع العيادة في موقع مميز وسهل الوصول بمدينة السلام بمساكن القاهرة (و)، مباشرة أمام نادي سانتوس الرياضي، مع توفر أماكن مريحة لركن السيارات.',
@@ -274,7 +263,7 @@ export const translations = {
       dentalRecords: 'ملف الأسنان وسجل الكشوفات',
       prescriptions: 'الروشتات والأدوية',
       billing: 'الفواتير والمدفوعات',
-      upcomingVisits: 'المواعيد القادمة المؤكدة',
+      upcomingVisits: 'المواعيد القادمة',
       pastVisits: 'سجل الزيارات السابقة',
       reschedule: 'تعديل الموعد',
       cancel: 'إلغاء الموعد',
@@ -320,10 +309,6 @@ export const translations = {
     callNow: 'Call Us',
     bookingHotline: 'Appointments & Inquiries Hotline',
     hoursHeader: 'Clinical Hours',
-    hoursTamerGeneral: 'Daily 4:00 PM to 10:00 PM',
-    hoursTamerSpecial: 'Mon & Thu: 2:00 PM to 7:00 PM',
-    hoursFridayOff: 'Friday: Dr. Dina Only (5 PM - 9 PM)',
-    hoursSummary: 'Daily 4-10 PM (Mon/Thu 2-7 PM) • Friday: Dr. Dina Only (5-9 PM)',
 
     // Navigation
     nav: {
@@ -390,7 +375,6 @@ export const translations = {
       workingDays: 'Working Days',
       shiftHours: 'Shift Hours',
       bookWith: 'Book with',
-      fridayNote: 'Friday is exclusively for Dr. Dina clinic (5:00 PM - 9:00 PM)',
     },
 
     // Before & After
@@ -424,12 +408,6 @@ export const translations = {
       bookVisit: 'Book Your Appointment Now',
       hoursTitle: 'Clinical Hours & Schedule',
       openNow: 'Cairo time',
-      saturdayToWed: 'Sat, Sun, Tue, Wed:',
-      monAndThu: 'Mon & Thu (Special):',
-      fridayStatus: 'Friday:',
-      fridayClosed: 'Dr. Dina Only (5 PM - 9 PM)',
-      timeDaily: '4:00 PM – 10:00 PM',
-      timeSpecial: '2:00 PM – 7:00 PM',
       addressTitle: 'Clinic Address & Location',
       transitTitle: 'Transit & Directions Guide',
       transitDesc: 'The clinic is conveniently located in Al-Salam City, Masaken Al-Qahira (Waw), directly opposite Santos Sports Club, with easy parking available.',

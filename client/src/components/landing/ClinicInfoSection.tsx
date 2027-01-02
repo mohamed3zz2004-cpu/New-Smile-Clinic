@@ -1,3 +1,4 @@
+import { ClinicHours } from '../common/ClinicHours';
 import React from 'react';
 import { 
   Clock, 
@@ -89,27 +90,9 @@ export const ClinicInfoSection: React.FC = () => {
                 </span>
               </div>
 
-              <div className="space-y-3 text-xs sm:text-sm">
-                <div className="flex justify-between py-2 border-b border-slate-200/80">
-                  <span className="text-slate-600 font-semibold">{t.clinicInfo.saturdayToWed}</span>
-                  <span className="text-slate-900 font-bold">{t.clinicInfo.timeDaily}</span>
-                </div>
-
-                <div className="flex justify-between py-2 border-b border-slate-200/80 bg-dental-50/50 p-2 rounded-xl">
-                  <span className="text-dental-800 font-bold">{t.clinicInfo.monAndThu}</span>
-                  <span className="text-dental-800 font-bold">{t.clinicInfo.timeSpecial}</span>
-                </div>
-
-                <div className="flex justify-between py-2 text-dental-900 bg-cyanAccent-50/60 p-2 rounded-xl">
-                  <span className="font-bold">{language === 'ar' ? 'الجمعة (عيادة د. دينا - يومها الأساسي)' : 'Friday (Dr. Dina - Primary Day)'}</span>
-                  <span className="font-bold">{language === 'ar' ? '5 مساءً - 9 مساءً' : '5:00 PM - 9:00 PM'}</span>
-                </div>
-              </div>
-
+              <ClinicHours />
               <p className="text-xs text-slate-500 mt-4 leading-relaxed">
-                {language === 'ar'
-                  ? '* د. تامر الليثي: يومياً 4 - 10 م عدا الاثنين والخميس 2 - 7 م • د. دينا (طبيبة مساعدة): الاثنين والأربعاء والخميس 2 - 10 م، والجمعة 5 - 9 م • د. إسلام أشرف (طبيب مساعد): السبت والأحد والثلاثاء 5 - 10 م.'
-                  : '* Dr. Tamer: Daily 4-10 PM (Mon/Thu 2-7 PM) • Dr. Dina (Associate): Mon, Wed, Thu 2-10 PM, Fri 5-9 PM • Dr. Eslam (Associate): Sat, Sun, Tue 5-10 PM.'}
+                {language === 'ar' ? 'تختلف ساعات التواجد حسب الطبيب. راجع جدول الطبيب قبل الحجز.' : 'Hours vary by doctor. Check the individual schedules before booking.'}
               </p>
             </div>
 
